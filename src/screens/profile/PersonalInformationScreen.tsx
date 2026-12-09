@@ -1,7 +1,4 @@
-import React, {
-  useCallback,
-  useState,
-} from 'react';
+import React, { useCallback, useState } from 'react';
 
 import {
   ActivityIndicator,
@@ -14,17 +11,9 @@ import {
   View,
 } from 'react-native';
 
-import {
-  SafeAreaView,
-} from 'react-native-safe-area-context';
-
-import {
-  Icon,
-} from 'react-native-paper';
-
-import {
-  useFocusEffect,
-} from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Icon } from 'react-native-paper';
+import { useFocusEffect } from '@react-navigation/native';
 
 import {
   getUserByIdApi,
@@ -37,15 +26,12 @@ import {
   getUserId,
 } from '../../storage/authStorage';
 
-import type {
-  UserProfile,
-} from '../../models/UserProfile';
+import type { UserProfile } from '../../models/UserProfile';
 
 const GREEN = '#008A57';
 const DARK = '#142735';
 const BORDER = '#D5DDD7';
 const ERROR = '#E53935';
-
 
 type FormErrors = {
   firstName: string;
@@ -56,65 +42,33 @@ type FormErrors = {
 export default function PersonalInformationScreen({
   navigation,
 }: any) {
-  const [
-    loading,
-    setLoading,
-  ] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const [
-    saving,
-    setSaving,
-  ] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [gender, setGender] = useState('');
 
-  const [
-    firstName,
-    setFirstName,
-  ] = useState('');
+  // Giữ nguyên địa chỉ khi cập nhật thông tin cá nhân.
+  const [currentAddress, setCurrentAddress] =
+    useState<string | null>(null);
 
-  const [
-    lastName,
-    setLastName,
-  ] = useState('');
+  // Không cho lưu nếu chưa đọc thành công dữ liệu tài khoản.
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
-  const [
-    phone,
-    setPhone,
-  ] = useState('');
+  const [showGender, setShowGender] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
-  const [
-    email,
-    setEmail,
-  ] = useState('');
-
-  const [
-    gender,
-    setGender,
-  ] = useState('');
-
-  const [
-    showGender,
-    setShowGender,
-  ] = useState(false);
-
-  const [
-    isEditing,
-    setIsEditing,
-  ] = useState(false);
-
-  const [
-    errors,
-    setErrors,
-  ] = useState<FormErrors>({
+  const [errors, setErrors] = useState<FormErrors>({
     firstName: '',
     lastName: '',
     email: '',
   });
 
-  const applyFullName = (
-    fullName: string | null,
-  ): void => {
-    const value =
-      fullName?.trim() ?? '';
+  const applyFullName = (fullName: string | null): void => {
+    const value = fullName?.trim() ?? '';
 
     if (!value) {
       setFirstName('');
@@ -122,146 +76,87 @@ export default function PersonalInformationScreen({
       return;
     }
 
-    const parts =
-      value.split(/\s+/);
+    const parts = value.split(/\s+/);
 
     if (parts.length === 1) {
-      setFirstName(
-        parts[0],
-      );
-
+      setFirstName(parts[0]);
       setLastName('');
-
       return;
     }
 
-    setFirstName(
-      parts
-        .slice(
-          0,
-          parts.length - 1,
-        )
-        .join(' '),
-    );
-
-    setLastName(
-      parts[
-      parts.length - 1
-      ],
-    );
+    setFirstName(parts.slice(0, parts.length - 1).join(' '));
+    setLastName(parts[parts.length - 1]);
   };
 
-  const loadUser =
-    useCallback(
-      async (): Promise<void> => {
-        try {
-          setLoading(true);
+  const loadUser = useCallback(async (): Promise<void> => {
+    try {
+      setLoading(true);
+      setProfileLoaded(false);
 
-          const [
-            userId,
-            token,
-          ] =
-            await Promise.all([
-              getUserId(),
-              getToken(),
-            ]);
+      const [userId, token] = await Promise.all([
+        getUserId(),
+        getToken(),
+      ]);
 
-          if (
-            !userId ||
-            !token
-          ) {
-            await clearAuth();
+      if (!userId || !token) {
+        await clearAuth();
 
-            navigation.reset({
-              index: 0,
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
 
-              routes: [
-                {
-                  name: 'Login',
-                },
-              ],
-            });
+        return;
+      }
 
-            return;
-          }
+      const response = await fetch(getUserByIdApi(userId), {
+        method: 'GET',
+        headers: {
+          Accept: 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-          const response =
-            await fetch(
-              getUserByIdApi(
-                userId,
-              ),
-              {
-                method: 'GET',
+      if (response.status === 401) {
+        await clearAuth();
 
-                headers: {
-                  Accept:
-                    'application/json',
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
 
-                  Authorization:
-                    `Bearer ${token}`,
-                },
-              },
-            );
+        return;
+      }
 
-          if (
-            response.status ===
-            401
-          ) {
-            await clearAuth();
+      if (!response.ok) {
+        const message = await response.text();
 
-            navigation.reset({
-              index: 0,
+        throw new Error(
+          message || 'Cannot load personal information.',
+        );
+      }
 
-              routes: [
-                {
-                  name: 'Login',
-                },
-              ],
-            });
+      const data: UserProfile = await response.json();
 
-            return;
-          }
+      applyFullName(data.fullName);
+      setPhone(data.phone ?? '');
+      setEmail(data.email ?? '');
+      setGender(data.gender ?? '');
 
-          if (!response.ok) {
-            const message =
-              await response.text();
+      // Đọc địa chỉ hiện tại từ backend.
+      setCurrentAddress(data.address ?? null);
+      setProfileLoaded(true);
+    } catch (error) {
+      console.log('Load user error:', error);
 
-            throw new Error(
-              message ||
-              'Cannot load personal information.',
-            );
-          }
-
-          const data:
-            UserProfile =
-            await response.json();
-          applyFullName(
-            data.fullName,
-          );
-          setPhone(
-            data.phone ?? '',
-          );
-          setEmail(
-            data.email ?? '',
-          );
-          setGender(
-            data.gender ?? '',
-          );
-        } catch (error) {
-          console.log(
-            'Load user error:',
-            error,
-          );
-          Alert.alert(
-            'Error',
-            'Cannot load personal information.',
-          );
-        } finally {
-          setLoading(false);
-        }
-      },
-      [navigation],
-    );
+      Alert.alert(
+        'Error',
+        'Cannot load personal information.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -269,78 +164,134 @@ export default function PersonalInformationScreen({
     }, [loadUser]),
   );
 
-  const validateForm =
-    (): boolean => {
-      const newErrors:
-        FormErrors = {
-        firstName: '',
-        lastName: '',
-        email: '',
-      };
-
-      const first =
-        firstName.trim();
-
-      const last =
-        lastName.trim();
-
-      const emailValue =
-        email.trim();
-
-      if (!first) {
-        newErrors.firstName =
-          'First name is required.';
-      }
-
-      if (!last) {
-        newErrors.lastName =
-          'Last name is required.';
-      }
-
-      if (
-        emailValue &&
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-          emailValue,
-        )
-      ) {
-        newErrors.email =
-          'Invalid email address.';
-      }
-
-      setErrors(
-        newErrors,
-      );
-
-      return !Object.values(
-        newErrors,
-      ).some(
-        error =>
-          error !== '',
-      );
+  const validateForm = (): boolean => {
+    const newErrors: FormErrors = {
+      firstName: '',
+      lastName: '',
+      email: '',
     };
 
-  const handleEdit =
-    (): void => {
-      setIsEditing(
-        true,
-      );
+    if (!firstName.trim()) {
+      newErrors.firstName = 'First name is required.';
+    }
 
-      setErrors({
-        firstName: '',
-        lastName: '',
-        email: '',
+    if (!lastName.trim()) {
+      newErrors.lastName = 'Last name is required.';
+    }
+
+    const emailValue = email.trim();
+
+    if (
+      emailValue &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)
+    ) {
+      newErrors.email = 'Invalid email address.';
+    }
+
+    setErrors(newErrors);
+
+    return !Object.values(newErrors).some(
+      error => error !== '',
+    );
+  };
+
+  const handleEdit = (): void => {
+    if (!profileLoaded) {
+      Alert.alert(
+        'Unable to edit',
+        'Please reload your personal information first.',
+      );
+      return;
+    }
+
+    setIsEditing(true);
+
+    setErrors({
+      firstName: '',
+      lastName: '',
+      email: '',
+    });
+  };
+
+  const handleCancel = async (): Promise<void> => {
+    setIsEditing(false);
+    setShowGender(false);
+
+    setErrors({
+      firstName: '',
+      lastName: '',
+      email: '',
+    });
+
+    await loadUser();
+  };
+
+  const handleSave = async (): Promise<void> => {
+    if (saving || loading || !profileLoaded) {
+      return;
+    }
+
+    if (!validateForm()) {
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      const token = await getToken();
+
+      if (!token) {
+        await clearAuth();
+
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+
+        return;
+      }
+
+      const fullName =
+        `${firstName.trim()} ${lastName.trim()}`.trim();
+
+      const response = await fetch(UPDATE_MY_INFO_API, {
+        method: 'PUT',
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          fullName,
+          gender: gender.trim() || null,
+          email: email.trim() || null,
+
+          // Gửi kèm địa chỉ, tránh backend ghi đè thành null.
+          address: currentAddress,
+        }),
       });
-    };
 
-  const handleCancel =
-    async (): Promise<void> => {
-      setIsEditing(
-        false,
-      );
+      if (response.status === 401) {
+        await clearAuth();
 
-      setShowGender(
-        false,
-      );
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Login' }],
+        });
+
+        return;
+      }
+
+      if (!response.ok) {
+        const message = await response.text();
+
+        throw new Error(
+          message || 'Cannot update information.',
+        );
+      }
+
+      setIsEditing(false);
+      setShowGender(false);
 
       setErrors({
         firstName: '',
@@ -349,189 +300,49 @@ export default function PersonalInformationScreen({
       });
 
       await loadUser();
-    };
 
-  const handleSave =
-    async (): Promise<void> => {
-      if (
-        !validateForm()
-      ) {
-        return;
-      }
+      Alert.alert(
+        'Success',
+        'Personal information updated successfully.',
+      );
+    } catch (error) {
+      console.log('Update information error:', error);
 
-      try {
-        setSaving(true);
-
-        const token =
-          await getToken();
-
-        if (!token) {
-          await clearAuth();
-
-          navigation.reset({
-            index: 0,
-
-            routes: [
-              {
-                name: 'Login',
-              },
-            ],
-          });
-
-          return;
-        }
-
-        const fullName =
-          `${firstName.trim()} ${lastName.trim()}`
-            .trim();
-
-        const response =
-          await fetch(
-            UPDATE_MY_INFO_API,
-            {
-              method: 'PUT',
-
-              headers: {
-                Accept:
-                  'application/json',
-
-                'Content-Type':
-                  'application/json',
-
-                Authorization:
-                  `Bearer ${token}`,
-              },
-
-              body:
-                JSON.stringify({
-                  fullName,
-
-                  gender:
-                    gender.trim() ||
-                    null,
-
-                  email:
-                    email.trim() ||
-                    null,
-                }),
-            },
-          );
-
-        if (
-          response.status ===
-          401
-        ) {
-          await clearAuth();
-
-          navigation.reset({
-            index: 0,
-
-            routes: [
-              {
-                name: 'Login',
-              },
-            ],
-          });
-
-          return;
-        }
-
-        if (!response.ok) {
-          const message =
-            await response.text();
-
-          throw new Error(
-            message ||
-            'Cannot update information.',
-          );
-        }
-
-        setIsEditing(
-          false,
-        );
-
-        setShowGender(
-          false,
-        );
-
-        setErrors({
-          firstName: '',
-          lastName: '',
-          email: '',
-        });
-
-        await loadUser();
-
-        Alert.alert(
-          'Success',
-          'Personal information updated successfully.',
-        );
-      } catch (error) {
-        console.log(
-          'Update information error:',
-          error,
-        );
-
-        Alert.alert(
-          'Update failed',
-
-          error instanceof Error
-            ? error.message
-            : 'Please try again.',
-        );
-      } finally {
-        setSaving(false);
-      }
-    };
+      Alert.alert(
+        'Update failed',
+        error instanceof Error
+          ? error.message
+          : 'Please try again.',
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const initials =
     `${firstName.charAt(0)}${lastName.charAt(0)}`
-      .toUpperCase() ||
-    'HM';
+      .toUpperCase() || 'HM';
 
   if (loading) {
     return (
-      <SafeAreaView
-        style={
-          styles.loading
-        }
-      >
-        <ActivityIndicator
-          size="large"
-          color={GREEN}
-        />
+      <SafeAreaView style={styles.loading}>
+        <ActivityIndicator size="large" color={GREEN} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView
-      style={
-        styles.container
-      }
-    >
+    <SafeAreaView style={styles.container}>
       <ScrollView
-        showsVerticalScrollIndicator={
-          false
-        }
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={
-          styles.scrollContent
-        }
+        contentContainerStyle={styles.scrollContent}
       >
-        <View
-          style={
-            styles.header
-          }
-        >
+        <View style={styles.header}>
           <Pressable
-            style={
-              styles.headerSide
-            }
+            style={styles.headerSide}
             hitSlop={10}
-            onPress={() =>
-              navigation.goBack()
-            }
+            onPress={() => navigation.goBack()}
           >
             <Icon
               source="arrow-left"
@@ -540,42 +351,24 @@ export default function PersonalInformationScreen({
             />
           </Pressable>
 
-          <Text
-            style={
-              styles.headerTitle
-            }
-          >
+          <Text style={styles.headerTitle}>
             Personal Information
           </Text>
 
           {isEditing ? (
             <Pressable
-              style={
-                styles.editButton
-              }
-              disabled={
-                saving
-              }
-              onPress={
-                handleCancel
-              }
+              style={styles.editButton}
+              disabled={saving}
+              onPress={handleCancel}
             >
-              <Text
-                style={
-                  styles.cancelHeaderText
-                }
-              >
+              <Text style={styles.cancelHeaderText}>
                 Cancel
               </Text>
             </Pressable>
           ) : (
             <Pressable
-              style={
-                styles.editButton
-              }
-              onPress={
-                handleEdit
-              }
+              style={styles.editButton}
+              onPress={handleEdit}
             >
               <Icon
                 source="pencil-outline"
@@ -583,204 +376,106 @@ export default function PersonalInformationScreen({
                 color={GREEN}
               />
 
-              <Text
-                style={
-                  styles.editText
-                }
-              >
-                Edit
-              </Text>
+              <Text style={styles.editText}>Edit</Text>
             </Pressable>
           )}
         </View>
 
-        <View
-          style={
-            styles.avatarSection
-          }
-        >
-          <View
-            style={
-              styles.avatar
-            }
-          >
-            <Text
-              style={
-                styles.avatarInitials
-              }
-            >
+        <View style={styles.avatarSection}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarInitials}>
               {initials}
             </Text>
           </View>
 
-          <Text
-            style={
-              styles.avatarText
-            }
-          >
+          <Text style={styles.avatarText}>
             Profile Photo
           </Text>
         </View>
 
-        <Text
-          style={
-            styles.label
-          }
-        >
-          First Name
-        </Text>
+        <Text style={styles.label}>First Name</Text>
 
         <View
           style={[
             styles.inputBox,
-
-            !isEditing &&
-            styles.readOnlyBox,
-
-            !!errors.firstName &&
-            styles.inputError,
+            !isEditing && styles.readOnlyBox,
+            !!errors.firstName && styles.inputError,
           ]}
         >
           <Icon
             source="account-outline"
             size={19}
-            color={
-              errors.firstName
-                ? ERROR
-                : GREEN
-            }
+            color={errors.firstName ? ERROR : GREEN}
           />
 
           <TextInput
             style={[
               styles.input,
-
-              !isEditing &&
-              styles.readOnlyText,
+              !isEditing && styles.readOnlyText,
             ]}
-            value={
-              firstName
-            }
-            editable={
-              isEditing &&
-              !saving
-            }
+            value={firstName}
+            editable={isEditing && !saving}
             placeholder="First name"
             placeholderTextColor="#BBC5BF"
             autoCapitalize="words"
-            onChangeText={
-              value => {
-                setFirstName(
-                  value,
-                );
-
-                setErrors(
-                  previous => ({
-                    ...previous,
-
-                    firstName: '',
-                  }),
-                );
-              }
-            }
+            onChangeText={value => {
+              setFirstName(value);
+              setErrors(previous => ({
+                ...previous,
+                firstName: '',
+              }));
+            }}
           />
         </View>
 
         {errors.firstName ? (
-          <Text
-            style={
-              styles.errorText
-            }
-          >
-            {
-              errors.firstName
-            }
+          <Text style={styles.errorText}>
+            {errors.firstName}
           </Text>
         ) : null}
 
-        <Text
-          style={
-            styles.label
-          }
-        >
-          Last Name
-        </Text>
+        <Text style={styles.label}>Last Name</Text>
 
         <View
           style={[
             styles.inputBox,
-
-            !isEditing &&
-            styles.readOnlyBox,
-
-            !!errors.lastName &&
-            styles.inputError,
+            !isEditing && styles.readOnlyBox,
+            !!errors.lastName && styles.inputError,
           ]}
         >
           <Icon
             source="badge-account-outline"
             size={19}
-            color={
-              errors.lastName
-                ? ERROR
-                : GREEN
-            }
+            color={errors.lastName ? ERROR : GREEN}
           />
 
           <TextInput
             style={[
               styles.input,
-
-              !isEditing &&
-              styles.readOnlyText,
+              !isEditing && styles.readOnlyText,
             ]}
-            value={
-              lastName
-            }
-            editable={
-              isEditing &&
-              !saving
-            }
+            value={lastName}
+            editable={isEditing && !saving}
             placeholder="Last name"
             placeholderTextColor="#BBC5BF"
             autoCapitalize="words"
-            onChangeText={
-              value => {
-                setLastName(
-                  value,
-                );
-
-                setErrors(
-                  previous => ({
-                    ...previous,
-
-                    lastName: '',
-                  }),
-                );
-              }
-            }
+            onChangeText={value => {
+              setLastName(value);
+              setErrors(previous => ({
+                ...previous,
+                lastName: '',
+              }));
+            }}
           />
         </View>
 
         {errors.lastName ? (
-          <Text
-            style={
-              styles.errorText
-            }
-          >
-            {
-              errors.lastName
-            }
+          <Text style={styles.errorText}>
+            {errors.lastName}
           </Text>
         ) : null}
 
-        <Text
-          style={
-            styles.label
-          }
-        >
-          Phone Number
-        </Text>
+        <Text style={styles.label}>Phone Number</Text>
 
         <View
           style={[
@@ -801,8 +496,6 @@ export default function PersonalInformationScreen({
             ]}
             value={phone}
             editable={false}
-            placeholder=""
-            placeholderTextColor="#BBC5BF"
             keyboardType="phone-pad"
           />
 
@@ -813,129 +506,73 @@ export default function PersonalInformationScreen({
           />
         </View>
 
-        <Text
-          style={
-            styles.helperText
-          }
-        >
+        <Text style={styles.helperText}>
           Phone number cannot be changed here.
         </Text>
 
-        <Text
-          style={
-            styles.label
-          }
-        >
-          Email Address
-        </Text>
+        <Text style={styles.label}>Email Address</Text>
 
         <View
           style={[
             styles.inputBox,
-
-            !isEditing &&
-            styles.readOnlyBox,
-
-            !!errors.email &&
-            styles.inputError,
+            !isEditing && styles.readOnlyBox,
+            !!errors.email && styles.inputError,
           ]}
         >
           <Icon
             source="email-outline"
             size={19}
-            color={
-              errors.email
-                ? ERROR
-                : GREEN
-            }
+            color={errors.email ? ERROR : GREEN}
           />
 
           <TextInput
             style={[
               styles.input,
-
-              !isEditing &&
-              styles.readOnlyText,
+              !isEditing && styles.readOnlyText,
             ]}
             value={email}
-            editable={
-              isEditing &&
-              !saving
-            }
-            placeholder=""
+            editable={isEditing && !saving}
             placeholderTextColor="#BBC5BF"
             keyboardType="email-address"
             autoCapitalize="none"
-            onChangeText={
-              value => {
-                setEmail(
-                  value,
-                );
-
-                setErrors(
-                  previous => ({
-                    ...previous,
-
-                    email: '',
-                  }),
-                );
-              }
-            }
+            onChangeText={value => {
+              setEmail(value);
+              setErrors(previous => ({
+                ...previous,
+                email: '',
+              }));
+            }}
           />
         </View>
 
         {errors.email ? (
-          <Text
-            style={
-              styles.errorText
-            }
-          >
+          <Text style={styles.errorText}>
             {errors.email}
           </Text>
         ) : null}
 
-        <Text
-          style={
-            styles.label
-          }
-        >
-          Gender
-        </Text>
+        <Text style={styles.label}>Gender</Text>
 
         <Pressable
-          disabled={
-            !isEditing ||
-            saving
-          }
+          disabled={!isEditing || saving}
           style={[
             styles.inputBox,
-
-            !isEditing &&
-            styles.readOnlyBox,
+            !isEditing && styles.readOnlyBox,
           ]}
-          onPress={() =>
-            setShowGender(
-              previous =>
-                !previous,
-            )
-          }
+          onPress={() => {
+            setShowGender(previous => !previous);
+          }}
         >
           <Icon
             source="human-male-female"
             size={19}
-            color={
-              isEditing
-                ? GREEN
-                : '#8A9890'
-            }
+            color={isEditing ? GREEN : '#8A9890'}
           />
 
           <Text
             style={[
               styles.genderText,
-
-              !isEditing &&
-              styles.readOnlyText,
+              !isEditing && styles.readOnlyText,
             ]}
           >
             {gender}
@@ -954,80 +591,50 @@ export default function PersonalInformationScreen({
           ) : null}
         </Pressable>
 
-        {isEditing &&
-          showGender ? (
-          <View
-            style={
-              styles.genderDropdown
-            }
-          >
-            {[
-              'Male',
-              'Female',
-              'Other',
-            ].map(
-              item => (
-                <Pressable
-                  key={item}
-                  style={
-                    styles.genderOption
-                  }
-                  onPress={() => {
-                    setGender(
-                      item,
-                    );
-
-                    setShowGender(
-                      false,
-                    );
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.genderOptionText,
-
-                      gender ===
-                      item &&
+        {isEditing && showGender ? (
+          <View style={styles.genderDropdown}>
+            {['Male', 'Female', 'Other'].map(item => (
+              <Pressable
+                key={item}
+                style={styles.genderOption}
+                onPress={() => {
+                  setGender(item);
+                  setShowGender(false);
+                }}
+              >
+                <Text
+                  style={[
+                    styles.genderOptionText,
+                    gender === item &&
                       styles.genderSelected,
-                    ]}
-                  >
-                    {item}
-                  </Text>
+                  ]}
+                >
+                  {item}
+                </Text>
 
-                  {gender ===
-                    item ? (
-                    <Icon
-                      source="check"
-                      size={18}
-                      color={GREEN}
-                    />
-                  ) : null}
-                </Pressable>
-              ),
-            )}
+                {gender === item ? (
+                  <Icon
+                    source="check"
+                    size={18}
+                    color={GREEN}
+                  />
+                ) : null}
+              </Pressable>
+            ))}
           </View>
         ) : null}
 
         {isEditing ? (
           <Pressable
-            disabled={
-              saving
-            }
-            onPress={
-              handleSave
-            }
-            style={({
-              pressed,
-            }) => [
-                styles.saveButton,
-
-                pressed &&
+            disabled={saving || !profileLoaded}
+            onPress={handleSave}
+            style={({ pressed }) => [
+              styles.saveButton,
+              pressed &&
                 !saving &&
                 styles.buttonPressed,
-
-                saving &&
-                styles.saveButtonDisabled,
-              ]}
+              saving && styles.saveButtonDisabled,
+            ]}
           >
             {saving ? (
               <ActivityIndicator
@@ -1035,11 +642,7 @@ export default function PersonalInformationScreen({
                 color="#FFFFFF"
               />
             ) : (
-              <Text
-                style={
-                  styles.saveButtonText
-                }
-              >
+              <Text style={styles.saveButtonText}>
                 Save Changes
               </Text>
             )}
@@ -1050,248 +653,226 @@ export default function PersonalInformationScreen({
   );
 }
 
-const styles =
-  StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor:
-        '#ffffff',
-    },
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
 
-    loading: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent:
-        'center',
-      backgroundColor:
-        '#F9FAFF',
-    },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F9FAFF',
+  },
 
-    scrollContent: {
-      paddingHorizontal: 20,
-      paddingBottom: 30,
-    },
+  scrollContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 30,
+  },
 
-    header: {
-      height: 56,
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: 10,
-    },
+  header: {
+    height: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
 
-    headerSide: {
-      width: 64,
-      height: 40,
-      justifyContent:
-        'center',
-    },
+  headerSide: {
+    width: 64,
+    height: 40,
+    justifyContent: 'center',
+  },
 
-    headerTitle: {
-      flex: 1,
-      textAlign: 'center',
-      color: '#087A4B',
-      fontSize: 18,
-      fontWeight: '700',
-    },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    color: '#087A4B',
+    fontSize: 18,
+    fontWeight: '700',
+  },
 
-    editButton: {
-      width: 64,
-      height: 40,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'flex-end',
-      gap: 4,
-    },
+  editButton: {
+    width: 64,
+    height: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
+  },
 
-    editText: {
-      color: GREEN,
-      fontSize: 13,
-      fontWeight: '600',
-    },
+  editText: {
+    color: GREEN,
+    fontSize: 13,
+    fontWeight: '600',
+  },
 
-    cancelHeaderText: {
-      color: ERROR,
-      fontSize: 12,
-      fontWeight: '600',
-    },
+  cancelHeaderText: {
+    color: ERROR,
+    fontSize: 12,
+    fontWeight: '600',
+  },
 
-    avatarSection: {
-      alignItems: 'center',
-      marginBottom: 24,
-    },
+  avatarSection: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
 
-    avatar: {
-      width: 76,
-      height: 76,
-      borderRadius: 38,
-      borderWidth: 2,
-      borderColor:
-        '#45D88B',
-      backgroundColor:
-        GREEN,
-      alignItems: 'center',
-      justifyContent:
-        'center',
-    },
+  avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    borderWidth: 2,
+    borderColor: '#45D88B',
+    backgroundColor: GREEN,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
-    avatarInitials: {
-      color: '#FFFFFF',
-      fontSize: 20,
-      fontWeight: '700',
-    },
+  avatarInitials: {
+    color: '#FFFFFF',
+    fontSize: 20,
+    fontWeight: '700',
+  },
 
-    avatarText: {
-      marginTop: 10,
-      color: '#4F5D57',
-      fontSize: 12,
-      fontWeight: '500',
-    },
+  avatarText: {
+    marginTop: 10,
+    color: '#4F5D57',
+    fontSize: 12,
+    fontWeight: '500',
+  },
 
-    label: {
-      color: '#46534D',
-      fontSize: 12,
-      fontWeight: '500',
-      marginLeft: 2,
-      marginBottom: 6,
-    },
+  label: {
+    color: '#46534D',
+    fontSize: 12,
+    fontWeight: '500',
+    marginLeft: 2,
+    marginBottom: 6,
+  },
 
-    inputBox: {
-      height: 48,
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 11,
-      backgroundColor:
-        '#FFFFFF',
-      borderWidth: 1,
-      borderColor:
-        BORDER,
-      borderRadius: 9,
-      marginBottom: 14,
-    },
+  inputBox: {
+    height: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 11,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 9,
+    marginBottom: 14,
+  },
 
-    input: {
-      flex: 1,
-      height: '100%',
-      paddingVertical: 0,
-      marginLeft: 10,
-      color: DARK,
-      fontSize: 13,
-    },
+  input: {
+    flex: 1,
+    height: '100%',
+    paddingVertical: 0,
+    marginLeft: 10,
+    color: DARK,
+    fontSize: 13,
+  },
 
-    readOnlyBox: {
-      backgroundColor:
-        '#F5F7F6',
-    },
+  readOnlyBox: {
+    backgroundColor: '#F5F7F6',
+  },
 
-    readOnlyText: {
-      color: '#606C66',
-    },
+  readOnlyText: {
+    color: '#606C66',
+  },
 
-    helperText: {
-      marginTop: -8,
-      marginBottom: 14,
-      marginLeft: 3,
-      color: '#8A9690',
-      fontSize: 10,
-    },
+  helperText: {
+    marginTop: -8,
+    marginBottom: 14,
+    marginLeft: 3,
+    color: '#8A9690',
+    fontSize: 10,
+  },
 
-    inputError: {
-      borderColor:
-        ERROR,
-      borderWidth: 1.3,
-    },
+  inputError: {
+    borderColor: ERROR,
+    borderWidth: 1.3,
+  },
 
-    errorText: {
-      color: ERROR,
-      fontSize: 11,
-      marginTop: -8,
-      marginBottom: 10,
-      marginLeft: 3,
-    },
+  errorText: {
+    color: ERROR,
+    fontSize: 11,
+    marginTop: -8,
+    marginBottom: 10,
+    marginLeft: 3,
+  },
 
-    genderText: {
-      flex: 1,
-      marginLeft: 10,
-      color: DARK,
-      fontSize: 13,
-    },
+  genderText: {
+    flex: 1,
+    marginLeft: 10,
+    color: DARK,
+    fontSize: 13,
+  },
 
-    genderDropdown: {
-      marginTop: -8,
-      marginBottom: 14,
-      backgroundColor:
-        '#FFFFFF',
-      borderWidth: 1,
-      borderColor:
-        BORDER,
-      borderRadius: 9,
-      overflow: 'hidden',
-      elevation: 3,
-      shadowColor:
-        '#000000',
-      shadowOpacity: 0.06,
-      shadowRadius: 4,
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
+  genderDropdown: {
+    marginTop: -8,
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 9,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000000',
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    shadowOffset: {
+      width: 0,
+      height: 2,
     },
+  },
 
-    genderOption: {
-      height: 44,
-      paddingHorizontal: 14,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent:
-        'space-between',
-      borderBottomWidth:
-        StyleSheet.hairlineWidth,
-      borderBottomColor:
-        '#EEEEEE',
-    },
+  genderOption: {
+    height: 44,
+    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: '#EEEEEE',
+  },
 
-    genderOptionText: {
-      color: DARK,
-      fontSize: 13,
-    },
+  genderOptionText: {
+    color: DARK,
+    fontSize: 13,
+  },
 
-    genderSelected: {
-      color: GREEN,
-      fontWeight: '600',
-    },
+  genderSelected: {
+    color: GREEN,
+    fontWeight: '600',
+  },
 
-    saveButton: {
-      height: 48,
-      marginTop: 7,
-      backgroundColor:
-        GREEN,
-      borderRadius: 9,
-      alignItems: 'center',
-      justifyContent:
-        'center',
-      elevation: 2,
-      shadowColor:
-        '#000000',
-      shadowOpacity: 0.08,
-      shadowRadius: 4,
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
+  saveButton: {
+    height: 48,
+    marginTop: 7,
+    backgroundColor: GREEN,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000000',
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    shadowOffset: {
+      width: 0,
+      height: 2,
     },
+  },
 
-    saveButtonDisabled: {
-      opacity: 0.6,
-    },
+  saveButtonDisabled: {
+    opacity: 0.6,
+  },
 
-    saveButtonText: {
-      color: '#FFFFFF',
-      fontSize: 13,
-      fontWeight: '700',
-    },
+  saveButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
 
-    buttonPressed: {
-      opacity: 0.88,
-    },
-  });
+  buttonPressed: {
+    opacity: 0.88,
+  },
+});

@@ -23,18 +23,12 @@ import {
   normalizeImageUrl,
 } from '../../services/api';
 
+import { useCurrency } from '../../context/CurrencyContext';
+
 type Props = {
   product: Product;
   onPress: () => void;
   onAddToCart: (origin?: { x: number; y: number }) => void;
-};
-
-const formatPrice = (
-  price: number,
-): string => {
-  return `${price.toLocaleString(
-    'vi-VN',
-  )} đ`;
 };
 
 export default function ProductCard({
@@ -42,6 +36,7 @@ export default function ProductCard({
   onPress,
   onAddToCart,
 }: Props) {
+  const { formatPrice } = useCurrency();
   const imageRef = useRef<View>(null);
 
   const [imageError, setImageError] =
