@@ -1055,7 +1055,7 @@ const styles =
     container: {
       flex: 1,
       backgroundColor:
-        '#F9FAFF',
+        '#ffffff',
     },
 
     loading: {

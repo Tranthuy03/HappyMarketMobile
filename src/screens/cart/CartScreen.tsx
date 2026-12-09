@@ -1419,6 +1419,7 @@ const styles =
       height: 48,
       flexDirection:
         'row-reverse',
+        borderRadius: 10,
     },
 
     continueButton: {

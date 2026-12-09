@@ -1387,152 +1387,34 @@ export default function CheckoutScreen({
             </Text>
           </View>
 
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={[
-              styles.paymentCard,
-
-              paymentMethod ===
-                'vnpay' &&
-                styles.paymentCardSelected,
-            ]}
-            onPress={
-              handleSelectVNPay
-            }
-          >
-            <View
-              style={
-                styles.paymentIcon
-              }
-            >
-              <IconButton
-                icon="qrcode"
-                size={24}
-                iconColor="#007A4D"
-                style={
-                  styles.noMargin
-                }
-              />
-            </View>
-
-            <View
-              style={
-                styles.paymentInfo
-              }
-            >
-              <View
-                style={
-                  styles.paymentNameRow
-                }
-              >
-                <Text
-                  style={
-                    styles.paymentName
-                  }
+          <View style={styles.paymentOptionsRow}>
+            {([
+              { value: 'vnpay', title: 'VNPay', subtitle: 'Card / QR', icon: 'qrcode', onPress: handleSelectVNPay },
+              { value: 'cod', title: 'Cash / COD', subtitle: 'Pay on delivery', icon: 'cash', onPress: handleSelectCOD },
+            ] as const).map(option => {
+              const selected = paymentMethod === option.value;
+              return (
+                <TouchableOpacity
+                  key={option.value}
+                  activeOpacity={0.8}
+                  accessibilityRole="radio"
+                  accessibilityLabel={option.title}
+                  accessibilityState={{ checked: selected }}
+                  style={[styles.paymentOptionTile, selected && styles.paymentCardSelected]}
+                  onPress={option.onPress}
                 >
-                  VNPAY
-                </Text>
-
-              </View>
-
-              <Text
-                style={
-                  styles.paymentText
-                }
-              >
-                ATM card, Visa/Master or VNPay QR
-              </Text>
-            </View>
-
-            <IconButton
-              icon={
-                paymentMethod ===
-                'vnpay'
-                  ? 'radiobox-marked'
-                  : 'radiobox-blank'
-              }
-              size={22}
-              iconColor={
-                paymentMethod ===
-                'vnpay'
-                  ? '#007A4D'
-                  : '#AFC6B8'
-              }
-              style={
-                styles.noMargin
-              }
-            />
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            activeOpacity={0.8}
-            style={[
-              styles.paymentCard,
-
-              paymentMethod ===
-                'cod' &&
-                styles.paymentCardSelected,
-            ]}
-            onPress={
-              handleSelectCOD
-            }
-          >
-            <View
-              style={
-                styles.paymentIcon
-              }
-            >
-              <IconButton
-                icon="cash"
-                size={23}
-                iconColor="#007A4D"
-                style={
-                  styles.noMargin
-                }
-              />
-            </View>
-
-            <View
-              style={
-                styles.paymentInfo
-              }
-            >
-              <Text
-                style={
-                  styles.paymentName
-                }
-              >
-                Cash on Delivery
-              </Text>
-
-              <Text
-                style={
-                  styles.paymentText
-                }
-              >
-                Pay when you receive
-              </Text>
-            </View>
-
-            <IconButton
-              icon={
-                paymentMethod ===
-                'cod'
-                  ? 'radiobox-marked'
-                  : 'radiobox-blank'
-              }
-              size={22}
-              iconColor={
-                paymentMethod ===
-                'cod'
-                  ? '#007A4D'
-                  : '#AFC6B8'
-              }
-              style={
-                styles.noMargin
-              }
-            />
-          </TouchableOpacity>
+                  <View pointerEvents="none">
+                    <IconButton icon={option.icon} size={23} iconColor="#007A4D" style={styles.noMargin} />
+                  </View>
+                  <Text style={styles.paymentName}>{option.title}</Text>
+                  <Text style={styles.paymentOptionSubtitle}>{option.subtitle}</Text>
+                  <Text style={[styles.paymentOptionIndicator, { color: selected ? '#007A4D' : '#AFC6B8' }]}>
+                    {selected ? '●' : '○'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
       </ScrollView>
 
@@ -1550,6 +1432,7 @@ export default function CheckoutScreen({
           }
           style={
             styles.placeOrderButton
+            
           }
           loading={
             placingOrder
@@ -1734,11 +1617,11 @@ const styles =
     },
 
     content: {
-      paddingHorizontal: 24,
+      paddingHorizontal: 14,
 
-      paddingTop: 8,
+      paddingTop: 4,
 
-      paddingBottom: 130,
+      paddingBottom: 104,
     },
 
     centerContainer: {
@@ -1913,7 +1796,7 @@ const styles =
     },
 
     addressCard: {
-      padding: 16,
+      padding: 10,
 
       borderWidth: 1,
 
@@ -1927,7 +1810,7 @@ const styles =
     },
 
     addressHeader: {
-      marginBottom: 12,
+      marginBottom: 6,
 
       flexDirection:
         'row',
@@ -1980,19 +1863,19 @@ const styles =
     },
 
     addressText: {
-      marginTop: 7,
+      marginTop: 4,
 
       color: '#53645A',
 
       fontSize: 12,
 
-      lineHeight: 18,
+      lineHeight: 16,
     },
 
     orderCard: {
-      marginTop: 18,
+      marginTop: 10,
 
-      padding: 16,
+      padding: 10,
 
       borderWidth: 1,
 
@@ -2008,7 +1891,7 @@ const styles =
     },
 
     cardHeader: {
-      marginBottom: 12,
+      marginBottom: 6,
 
       flexDirection:
         'row',
@@ -2028,7 +1911,7 @@ const styles =
     },
 
     productCard: {
-      minHeight: 76,
+      minHeight: 62,
 
       flexDirection:
         'row',
@@ -2038,9 +1921,9 @@ const styles =
     },
 
     productImageBox: {
-      width: 58,
+      width: 48,
 
-      height: 58,
+      height: 48,
 
       borderRadius: 7,
 
@@ -2104,11 +1987,11 @@ const styles =
     },
 
     summarySpacing: {
-      height: 12,
+      height: 6,
     },
 
     summaryRow: {
-      minHeight: 28,
+      minHeight: 24,
 
       flexDirection:
         'row',
@@ -2151,16 +2034,47 @@ const styles =
     summaryDivider: {
       height: 1,
 
-      marginVertical: 10,
+      marginVertical: 6,
 
       backgroundColor:
         '#E1E8E3',
     },
 
-    paymentSection: {
-      marginTop: 18,
+    paymentOptionsRow: {
+      flexDirection: 'row',
+      gap: 10,
+      alignItems: 'stretch',
+    },
+    paymentOptionTile: {
+      flex: 1,
+      minWidth: 0,
+      minHeight: 100,
+      paddingHorizontal: 6,
+      paddingVertical: 8,
+      borderWidth: 1,
+      borderColor: '#D5E0DA',
+      borderRadius: 11,
+      backgroundColor: '#FFFFFF',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    paymentOptionSubtitle: {
+      marginTop: 3,
+      fontSize: 10,
+      color: '#6D7A70',
+      textAlign: 'center',
+    },
+    paymentOptionIndicator: {
+      position: 'absolute',
+      top: 4,
+      right: 8,
+      fontSize: 18,
+    },
 
-      padding: 14,
+    paymentSection: {
+      marginTop: 10,
+
+      padding: 10,
 
       borderWidth: 1,
 
@@ -2176,11 +2090,11 @@ const styles =
     },
 
     paymentCard: {
-      minHeight: 66,
+      minHeight: 54,
 
-      marginBottom: 9,
+      marginBottom: 6,
 
-      paddingHorizontal: 12,
+      paddingHorizontal: 10,
 
       borderWidth: 1,
 
@@ -2278,17 +2192,17 @@ const styles =
     footer: {
       position:
         'absolute',
-      left: 24,
-      right: 24,
-      bottom: 14,
-      padding: 12,
+      left: 14,
+      right: 14,
+      bottom: 12,
+      padding: 6,
       borderRadius: 14,
       backgroundColor:
         '#F7FFFA',
       elevation: 8,
     },
     placeOrderButton: {
-      borderRadius: 9,
+      borderRadius: 10,
     },
 
     placeOrderContent: {
@@ -2306,8 +2220,8 @@ const styles =
 
     // ===== PROMO =====
     promoSection: {
-      marginTop: 18,
-      padding: 14,
+      marginTop: 10,
+      padding: 10,
       borderWidth: 1,
       borderColor:
         '#E2EAE5',
@@ -2318,7 +2232,7 @@ const styles =
     },
 
     promoHeader: {
-      marginBottom: 10,
+      marginBottom: 6,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent:
@@ -2333,7 +2247,7 @@ const styles =
 
     promoInput: {
       flex: 1,
-      height: 42,
+      height: 44,
       paddingHorizontal: 12,
       borderWidth: 1,
       borderColor:
@@ -2349,7 +2263,7 @@ const styles =
     },
 
     appliedPromo: {
-      minHeight: 50,
+      minHeight: 44,
       paddingHorizontal: 12,
       borderWidth: 1,
       borderStyle: 'dashed',
