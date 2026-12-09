@@ -551,6 +551,39 @@ export default function PersonalInformationScreen({
           </Text>
         ) : null}
 
+        <Text style={styles.label}>Address</Text>
+
+        <Pressable
+          disabled={saving}
+          style={[styles.inputBox, styles.readOnlyBox]}
+          onPress={() => navigation.navigate('Addresses')}
+        >
+          <Icon
+            source="map-marker-outline"
+            size={19}
+            color={GREEN}
+          />
+
+          <Text
+            style={[styles.input, styles.readOnlyText]}
+            numberOfLines={2}
+          >
+            {currentAddress?.trim()
+              ? currentAddress
+              : 'No address yet - tap to add'}
+          </Text>
+
+          <Icon
+            source="chevron-right"
+            size={19}
+            color="#9BA69F"
+          />
+        </Pressable>
+
+        <Text style={styles.helperText}>
+          Manage your delivery address in Addresses.
+        </Text>
+
         <Text style={styles.label}>Gender</Text>
 
         <Pressable

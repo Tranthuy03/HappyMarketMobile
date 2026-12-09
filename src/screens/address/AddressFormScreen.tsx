@@ -670,7 +670,7 @@ const styles =
       flex: 1,
 
       backgroundColor:
-        '#F9FAFF',
+        '#ffffff',
     },
 
     loading: {
