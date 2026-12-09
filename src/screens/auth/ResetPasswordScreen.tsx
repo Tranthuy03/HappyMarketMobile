@@ -228,11 +228,7 @@ export default function ResetPasswordScreen({
                         Create new password
                     </Text>
 
-                    <Text style={styles.subtitle}>
-                        Your new password must be different
-                        from previously used passwords.
-                    </Text>
-
+                   
                     {/* NEW PASSWORD */}
 
                     <Text style={styles.label}>
