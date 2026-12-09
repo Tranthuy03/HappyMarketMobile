@@ -1432,7 +1432,6 @@ export default function CheckoutScreen({
           }
           style={
             styles.placeOrderButton
-            
           }
           loading={
             placingOrder
@@ -2202,7 +2201,7 @@ const styles =
       elevation: 8,
     },
     placeOrderButton: {
-      borderRadius: 10,
+      borderRadius: 9,
     },
 
     placeOrderContent: {
