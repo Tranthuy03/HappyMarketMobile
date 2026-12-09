@@ -13,15 +13,21 @@ import {
 } from './src/context/CartContext';
 
 
+import {
+  CurrencyProvider,
+} from './src/context/CurrencyContext';
+
 import AppNavigator from
   './src/navigation/AppNavigator';
 
 export default function App() {
   return (
     <PaperProvider theme={appTheme}>
-      <CartProvider>
-        <AppNavigator />
-      </CartProvider>
+      <CurrencyProvider>
+        <CartProvider>
+          <AppNavigator />
+        </CartProvider>
+      </CurrencyProvider>
     </PaperProvider>
   );
 }

@@ -60,6 +60,11 @@ import {
 import BottomNavigation from
   '../../components/common/BottomNavigation';
 
+import {
+  formatMoney as formatPrice,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props =
   NativeStackScreenProps<
     RootStackParamList,
@@ -81,16 +86,6 @@ type Review = {
   comment: string | null;
   createdAt?: string;
   updatedAt?: string | null;
-};
-
-const formatPrice = (
-  value: number,
-): string => {
-  return `${Number(
-    value,
-  ).toLocaleString(
-    'vi-VN',
-  )} đ`;
 };
 
 const formatDate = (
@@ -861,6 +856,8 @@ function OrderCard({
   onCancel,
   onWriteReview,
 }: OrderCardProps) {
+  useCurrency();
+
   const firstItem =
     order.items?.[0];
 

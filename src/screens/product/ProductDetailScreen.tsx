@@ -67,6 +67,11 @@ import {
   normalizeImageUrl,
 } from '../../services/api';
 
+import {
+  formatMoney as formatPrice,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props =
   NativeStackScreenProps<
     RootStackParamList,
@@ -81,14 +86,6 @@ type RelatedProductCardProps = {
   product: Product;
   onPress: () => void;
   onAddToCart: () => void;
-};
-
-const formatPrice = (
-  price: number,
-): string => {
-  return `${price.toLocaleString(
-    'vi-VN',
-  )} đ`;
 };
 
 const formatReviewDate = (
@@ -150,6 +147,8 @@ export default function ProductDetailScreen({
   navigation,
   route,
 }: Props) {
+  useCurrency();
+
   const {
     productId,
   } = route.params;
@@ -1959,6 +1958,8 @@ function RelatedProductCard({
   onPress,
   onAddToCart,
 }: RelatedProductCardProps) {
+  useCurrency();
+
   const [
     hasImageError,
     setHasImageError,

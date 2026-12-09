@@ -10,6 +10,8 @@ import {
   Alert,
   Animated,
   Dimensions,
+  Image,
+  Easing,
   FlatList,
   Keyboard,
   Modal,
@@ -62,6 +64,7 @@ import type {
 
 import {
   PRODUCTS_API,
+  normalizeImageUrl,
   addCartItemApi,
 } from '../../services/api';
 
@@ -142,6 +145,70 @@ export default function SearchScreen({
     cartCount,
     refreshCartCount,
   } = useCart();
+
+  const rootRef = useRef<View>(null);
+  const cartIconRef = useRef<View>(null);
+  const cartScale = useRef(new Animated.Value(1)).current;
+  const flight = useRef(new Animated.Value(0)).current;
+  const flightId = useRef(0);
+  const mounted = useRef(true);
+  const [flying, setFlying] = useState<{
+    uri: string; x: number; y: number; dx: number; dy: number;
+  } | null>(null);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      flightId.current += 1;
+      flight.stopAnimation();
+      cartScale.stopAnimation();
+    };
+  }, [flight, cartScale]);
+
+  const bounceCart = () => {
+    cartScale.stopAnimation();
+    cartScale.setValue(1);
+    Animated.sequence([
+      Animated.spring(cartScale, {
+        toValue: 1.35, friction: 4, useNativeDriver: true,
+      }),
+      Animated.spring(cartScale, {
+        toValue: 1, friction: 5, useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const animateToCart = (product: Product, origin?: { x: number; y: number }) => {
+    if (!mounted.current) return;
+    const uri = normalizeImageUrl(product.image);
+    if (!uri || !origin || !rootRef.current || !cartIconRef.current) {
+      bounceCart();
+      return;
+    }
+    const id = ++flightId.current;
+    flight.stopAnimation();
+    setFlying(null);
+    rootRef.current.measureInWindow((rootX, rootY) => {
+      cartIconRef.current?.measureInWindow((x, y, width, height) => {
+        if (!mounted.current || id !== flightId.current) return;
+        flight.setValue(0);
+        setFlying({
+          uri, x: origin.x - rootX - 28, y: origin.y - rootY - 28,
+          dx: x + width / 2 - origin.x,
+          dy: y + height / 2 - origin.y,
+        });
+        Animated.timing(flight, {
+          toValue: 1, duration: 650,
+          easing: Easing.inOut(Easing.quad), useNativeDriver: true,
+        }).start(({ finished }) => {
+          if (!mounted.current || id !== flightId.current) return;
+          setFlying(null);
+          if (finished) bounceCart();
+        });
+      });
+    });
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -898,6 +965,7 @@ export default function SearchScreen({
   const handleAddToCart =
     async (
       product: Product,
+      origin?: { x: number; y: number },
     ): Promise<void> => {
       if (
         product
@@ -965,10 +1033,7 @@ export default function SearchScreen({
 
         await refreshCartCount();
 
-        Alert.alert(
-          'Added to cart',
-          `${product.productName} has been added to your cart.`,
-        );
+        animateToCart(product, origin);
       } catch (error) {
         console.log(
           'Add to cart error:',
@@ -1234,10 +1299,10 @@ export default function SearchScreen({
             }
           />
         ) : (
-          <View
-            style={
-              styles.cartContainer
-            }
+          <Animated.View
+            ref={cartIconRef}
+            collapsable={false}
+            style={[styles.cartContainer, { transform: [{ scale: cartScale }] }]}
           >
             <IconButton
               icon="cart-outline"
@@ -1262,7 +1327,7 @@ export default function SearchScreen({
                 {cartCount}
               </Badge>
             )}
-          </View>
+          </Animated.View>
         )}
       </View>
     );
@@ -2116,9 +2181,9 @@ export default function SearchScreen({
 
   return (
     <SafeAreaView
-      style={
-        styles.safeArea
-      }
+      ref={rootRef}
+      collapsable={false}
+      style={styles.safeArea}
     >
       <FlatList
         data={products}
@@ -2146,11 +2211,7 @@ export default function SearchScreen({
                   },
                 )
               }
-              onAddToCart={() =>
-                handleAddToCart(
-                  item,
-                )
-              }
+              onAddToCart={origin => handleAddToCart(item, origin)}
             />
           </View>
         )}
@@ -2207,6 +2268,24 @@ export default function SearchScreen({
       <BottomNavigation
         active="Search"
       />
+      {flying && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute', left: flying.x, top: flying.y,
+            width: 56, height: 56, zIndex: 999, elevation: 20,
+            opacity: flight.interpolate({ inputRange: [0, 0.8, 1], outputRange: [1, 1, 0] }),
+            transform: [
+              { translateX: flight.interpolate({ inputRange: [0, 1], outputRange: [0, flying.dx] }) },
+              { translateY: flight.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, flying.dy / 2 - 65, flying.dy] }) },
+              { scale: flight.interpolate({ inputRange: [0, 1], outputRange: [1, 0.15] }) },
+            ],
+          }}
+        >
+          <Image source={{ uri: flying.uri }} resizeMode="contain" style={{ width: 56, height: 56 }} />
+        </Animated.View>
+      )}
+
     </SafeAreaView>
   );
 }
@@ -2324,7 +2403,7 @@ const styles =
       paddingHorizontal: 4,
       borderRadius: 10,
       backgroundColor:
-        '#007F4E',
+        '#E94343',
       color: '#FFFFFF',
       fontSize: 10,
       lineHeight: 19,

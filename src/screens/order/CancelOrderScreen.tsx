@@ -37,6 +37,11 @@ import {
   normalizeImageUrl,
 } from '../../services/api';
 
+import {
+  formatMoney as formatPrice,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props =
   NativeStackScreenProps<
     RootStackParamList,
@@ -55,20 +60,12 @@ const REASONS = [
   'Other',
 ];
 
-const formatPrice = (
-  value: number,
-): string => {
-  return `${Number(
-    value,
-  ).toLocaleString(
-    'vi-VN',
-  )} đ`;
-};
-
 export default function CancelOrderScreen({
   navigation,
   route,
 }: Props) {
+  useCurrency();
+
   const {
     orderId,
     orderNumber,

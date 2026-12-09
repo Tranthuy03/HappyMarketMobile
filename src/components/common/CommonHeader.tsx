@@ -13,6 +13,10 @@ import {
   Text,
 } from 'react-native-paper';
 
+import {
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props = {
   title?: string;
   showBack?: boolean;
@@ -20,6 +24,7 @@ type Props = {
   showSearch?: boolean;
   showCart?: boolean;
   showProfile?: boolean;
+  showCurrency?: boolean;
   cartCount?: number;
   cartRef?: React.RefObject<
     View | null
@@ -41,6 +46,7 @@ export default function CommonHeader({
   showSearch = false,
   showCart = true,
   showProfile = false,
+  showCurrency,
   cartCount = 0,
   cartRef,
   cartScale,
@@ -50,6 +56,38 @@ export default function CommonHeader({
   onProfile,
   centerContent,
 }: Props) {
+  const {
+    currency,
+    toggleCurrency,
+  } = useCurrency();
+
+  // shown on the home header by default
+  const currencyVisible =
+    showCurrency ?? showLogo;
+
+  const currencyButton =
+    currencyVisible ? (
+      <Pressable
+        style={
+          styles.currencyPill
+        }
+        onPress={
+          toggleCurrency
+        }
+        hitSlop={8}
+      >
+        <Text
+          style={
+            styles.currencyText
+          }
+        >
+          {currency === 'VND'
+            ? '₫ VND'
+            : '$ USD'}
+        </Text>
+      </Pressable>
+    ) : null;
+
   if (showLogo) {
     return (
       <View
@@ -93,6 +131,8 @@ export default function CommonHeader({
             styles.homeActions
           }
         >
+          {currencyButton}
+
           {showSearch && (
             <IconButton
               icon="magnify"
@@ -223,10 +263,14 @@ export default function CommonHeader({
       </View>
 
       <View
-        style={
-          styles.side
-        }
+        style={[
+          styles.side,
+          currencyVisible &&
+            styles.sideWide,
+        ]}
       >
+        {currencyButton}
+
         {showSearch && (
           <IconButton
             icon="magnify"
@@ -322,6 +366,32 @@ const styles =
       alignItems: 'center',
       justifyContent:
         'center',
+    },
+
+    sideWide: {
+      width: undefined,
+      minWidth: 52,
+      gap: 4,
+    },
+
+    currencyPill: {
+      height: 28,
+      paddingHorizontal: 10,
+      marginRight: 4,
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: '#007A4D',
+      backgroundColor:
+        '#E7F8EE',
+      alignItems: 'center',
+      justifyContent:
+        'center',
+    },
+
+    currencyText: {
+      color: '#007A4D',
+      fontSize: 12,
+      fontWeight: '700',
     },
 
     center: {

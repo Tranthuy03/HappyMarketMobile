@@ -83,6 +83,12 @@ import {
   getUserId,
 } from '../../storage/authStorage';
 
+import {
+  formatMoney as formatPrice,
+  formatMoneyVnd,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props =
   NativeStackScreenProps<
     RootStackParamList,
@@ -91,18 +97,14 @@ type Props =
 
 const DELIVERY_FEE = 30000;
 
-const formatPrice = (
-  value: number,
-): string => {
-  return `${value.toLocaleString(
-    'vi-VN',
-  )} đ`;
-};
-
 export default function CheckoutScreen({
   navigation,
   route,
 }: Props) {
+  const {
+    currency,
+  } = useCurrency();
+
   const params =
     route.params;
 
@@ -1198,6 +1200,19 @@ export default function CheckoutScreen({
             }
             strong
           />
+
+          {currency === 'USD' && (
+            <Text
+              style={{
+                marginTop: 6,
+                fontSize: 12,
+                color: '#6B7C72',
+                textAlign: 'right',
+              }}
+            >
+              Charged in VND: {formatMoneyVnd(total)}
+            </Text>
+          )}
         </View>
 
         {/* PROMO CODE */}
@@ -1569,6 +1584,8 @@ type CheckoutProductCardProps = {
 function CheckoutProductCard({
   item,
 }: CheckoutProductCardProps) {
+  useCurrency();
+
   const [
     imageError,
     setImageError,

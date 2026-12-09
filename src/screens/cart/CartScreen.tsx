@@ -64,22 +64,21 @@ import {
 import CommonHeader from
   '../../components/common/CommonHeader';
 
+import {
+  formatMoney as formatPrice,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props = NativeStackScreenProps<
   RootStackParamList,
   'Cart'
 >;
 
-const formatPrice = (
-  price: number,
-): string => {
-  return `${price.toLocaleString(
-    'vi-VN',
-  )} đ`;
-};
-
 export default function CartScreen({
   navigation,
 }: Props) {
+  useCurrency();
+
   const {
     cartCount,
     refreshCartCount,
@@ -998,6 +997,8 @@ function CartItemCard({
   onIncrease,
   onDelete,
 }: CartItemCardProps) {
+  useCurrency();
+
   const [
     imageError,
     setImageError,

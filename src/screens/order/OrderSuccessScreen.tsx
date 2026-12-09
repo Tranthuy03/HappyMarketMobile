@@ -22,23 +22,22 @@ import type {
   RootStackParamList,
 } from '../../navigation/types';
 
+import {
+  formatMoney as formatPrice,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props = NativeStackScreenProps<
   RootStackParamList,
   'OrderSuccess'
 >;
 
-const formatPrice = (
-  value: number,
-): string => {
-  return `${value.toLocaleString(
-    'vi-VN',
-  )} đ`;
-};
-
 export default function OrderSuccessScreen({
   navigation,
   route,
 }: Props) {
+  useCurrency();
+
   const {
     total,
     items,

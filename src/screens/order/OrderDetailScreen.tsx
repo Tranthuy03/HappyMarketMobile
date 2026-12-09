@@ -50,6 +50,11 @@ import {
   createVnPayPayment,
 } from '../../services/paymentApi';
 
+import {
+  formatMoney as formatPrice,
+  useCurrency,
+} from '../../context/CurrencyContext';
+
 type Props =
   NativeStackScreenProps<
     RootStackParamList,
@@ -57,16 +62,6 @@ type Props =
   >;
 
 const SHIPPING_FEE = 30000;
-
-const formatPrice = (
-  value: number,
-): string => {
-  return `${Number(
-    value,
-  ).toLocaleString(
-    'vi-VN',
-  )} đ`;
-};
 
 const formatDate = (
   value: string,
@@ -141,6 +136,8 @@ export default function OrderDetailScreen({
   navigation,
   route,
 }: Props) {
+  useCurrency();
+
   const {
     orderId,
   } = route.params;
@@ -1064,6 +1061,8 @@ function OrderItemCard({
 }: {
   item: OrderItem;
 }) {
+  useCurrency();
+
   const [
     imageError,
     setImageError,

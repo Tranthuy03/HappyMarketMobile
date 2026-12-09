@@ -1,5 +1,6 @@
 import React, {
   useState,
+  useRef,
 } from 'react';
 
 import {
@@ -25,7 +26,7 @@ import {
 type Props = {
   product: Product;
   onPress: () => void;
-  onAddToCart: () => void;
+  onAddToCart: (origin?: { x: number; y: number }) => void;
 };
 
 const formatPrice = (
@@ -41,6 +42,8 @@ export default function ProductCard({
   onPress,
   onAddToCart,
 }: Props) {
+  const imageRef = useRef<View>(null);
+
   const [imageError, setImageError] =
     useState(false);
 
@@ -55,7 +58,7 @@ export default function ProductCard({
       style={styles.card}
       onPress={onPress}
     >
-      <View style={styles.imageContainer}>
+      <View ref={imageRef} collapsable={false} style={styles.imageContainer}>
         {imageUrl && !imageError ? (
           <Image
             source={{
@@ -134,7 +137,13 @@ export default function ProductCard({
           }
           onPress={event => {
             event.stopPropagation();
-            onAddToCart();
+            if (imageRef.current) {
+              imageRef.current.measureInWindow((x, y, width, height) => {
+                onAddToCart({ x: x + width / 2, y: y + height / 2 });
+              });
+            } else {
+              onAddToCart();
+            }
           }}
         />
       </View>
